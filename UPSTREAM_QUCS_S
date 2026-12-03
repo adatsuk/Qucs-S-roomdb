@@ -1,0 +1,5 @@
+# Last merged tip of upstream Qucs-S (ra3xdh/qucs_s).
+# Update this file when merging upstream/current into the ROOM fork.
+REPO=ra3xdh/qucs_s
+BRANCH=current
+SHA=8547af3d71a9071b7a09920b5375397ffda518db

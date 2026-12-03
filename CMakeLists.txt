@@ -40,7 +40,7 @@ endif()
 message(STATUS "${PROJECT_NAME} ${CMAKE_INSTALL_PREFIX} ${qucs-suite_BINARY_DIR}" )
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets LinguistTools)
-set(QT_VERSION ${Qt6Room_VERSION})
+set(QT_VERSION ${Qt6_VERSION})
 
 message(STATUS "Qt Version: " ${QT_VERSION})
 

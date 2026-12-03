@@ -1,0 +1,32 @@
+name: Upstream Qucs-S check
+
+# Weekly ping: fail if ra3xdh/qucs_s current moved past the last merged tip.
+on:
+  schedule:
+    # Mondays 06:15 UTC (after the KLayout check)
+    - cron: "15 6 * * 1"
+  workflow_dispatch:
+  push:
+    paths:
+      - "UPSTREAM_QUCS_S"
+      - "scripts/check_upstream_qucs_s.sh"
+      - ".github/workflows/upstream-qucs-s-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Merged tip vs upstream/current
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Qucs-S-roomdb
+        uses: actions/checkout@v4
+
+      - name: Compare to upstream current
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sed -i 's/\r$//' scripts/check_upstream_qucs_s.sh
+          bash scripts/check_upstream_qucs_s.sh

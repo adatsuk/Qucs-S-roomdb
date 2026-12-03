@@ -48,7 +48,9 @@ GitHub Actions (`.github/workflows/ci.yaml`) builds **qucs-s** with ROOM on **Ro
 
 ## Upstream
 
-This tree tracks [ra3xdh/qucs_s](https://github.com/ra3xdh/qucs_s) `current` (26.1.1+) with local ROOM changes. For stock Qucs-S releases without ROOM, use upstream.
+This tree tracks [ra3xdh/qucs_s](https://github.com/ra3xdh/qucs_s) `current` (see `VERSION` / `UPSTREAM_QUCS_S`) with local ROOM changes. For stock Qucs-S releases without ROOM, use upstream.
+
+Weekly CI (`.github/workflows/upstream-qucs-s-check.yml`) fails when `upstream/current` moves past the SHA recorded in `UPSTREAM_QUCS_S`. After merging upstream, update that file to the new tip.
 
 ## License
 
