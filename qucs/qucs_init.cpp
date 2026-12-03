@@ -704,6 +704,12 @@ void QucsApp::initActions() {
       tr("Power combining\n\nStarts power combining calculation program"));
   connect(callRFLayout, SIGNAL(triggered()), SLOT(slotCallRFLayout()));
 
+  callSmithChartTool = new QAction(tr("Smith Chart tool"), this);
+  callSmithChartTool->setStatusTip(tr("Starts interactive Smith Chart"));
+  callSmithChartTool->setWhatsThis(
+      tr("Smith Chart Tool\n\nStarts Starts interactive Smith Chart"));
+  connect(callSmithChartTool, SIGNAL(triggered()), SLOT(slotCallSmithChartTool()));
+
   simulate =
       new QAction(QIcon((":/bitmaps/svg/gear.svg")), tr("Simulate"), this);
   simulate->setShortcut(Qt::Key_F2);
@@ -803,6 +809,18 @@ void QucsApp::initActions() {
   showGrid->setWhatsThis(tr(
       "Show / Hide Grid\n\nShow or hide the grid for the current document."));
   connect(showGrid, SIGNAL(triggered()), SLOT(slotShowGrid()));
+
+  showNetNames = new QAction(QIcon(":/bitmaps/svg/nodename.svg"),
+                             tr("Show Net Names"), this);
+  showNetNames->setCheckable(true);
+  showNetNames->setChecked(QucsSettings.ShowNetNames);
+  showNetNames->setStatusTip(
+      tr("Show or hide the netlist node names of unlabeled nets."));
+  showNetNames->setWhatsThis(tr(
+      "Show / Hide Net Names\n\nShow or hide the netlist node names over the "
+      "schematic. Only nets without a label are annotated, as _net0, _net1, "
+      "..."));
+  connect(showNetNames, SIGNAL(toggled(bool)), SLOT(slotShowNetNames(bool)));
 
   showMsg = new QAction(tr("Show Last Messages"), this);
   showMsg->setShortcut(Qt::Key_F5);
@@ -1002,6 +1020,7 @@ void QucsApp::initMenuBar() {
   toolMenu->addAction(callRFLayout);
   toolMenu->addAction(callSPAR_Viewer);
   toolMenu->addAction(callRxcalc);
+  toolMenu->addAction(callSmithChartTool);
   toolMenu->addSeparator();
 
   cmMenu = new QMenu(tr("Compact modelling"));
@@ -1033,6 +1052,7 @@ void QucsApp::initMenuBar() {
   viewMenu->addAction(setDiagramLimits);
   viewMenu->addSeparator();
   viewMenu->addAction(showGrid);
+  viewMenu->addAction(showNetNames);
   viewMenu->addSeparator();
   // viewMenu->setCheckable(true);
   viewMenu->addAction(viewBrowseDock);
@@ -1147,6 +1167,8 @@ void QucsApp::initToolBar() {
   viewToolbar->addAction(magOne);
   viewToolbar->addAction(magPlus);
   viewToolbar->addAction(magMinus);
+  viewToolbar->addSeparator();
+  viewToolbar->addAction(showNetNames);
 
   workToolbar = new QToolBar(tr("Work"));
   this->addToolBar(workToolbar);
@@ -1584,6 +1606,9 @@ void QucsApp::setDefaultShortcut() {
   mgr.registerCommand("Tools.RXCalc", "Tools", "RXCalc", callRxcalc,
                       QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_2));
 
+  mgr.registerCommand("Tools.SmithChart", "Tools", "SmithChartTool", callSmithChartTool,
+                      QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_3));
+
   //
   // SIMULATION
   //
@@ -1630,6 +1655,9 @@ void QucsApp::setDefaultShortcut() {
 
   mgr.registerCommand("View.Grid", "View", "Show Grid", showGrid,
                       QKeySequence(Qt::ALT | Qt::Key_G));
+
+  mgr.registerCommand("View.NetNames", "View", "Show Net Names", showNetNames,
+                      QKeySequence(Qt::ALT | Qt::Key_N));
 
   mgr.registerCommand("View.Dock", "View", "Dock Window", viewBrowseDock,
                       QKeySequence());
