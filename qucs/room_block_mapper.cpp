@@ -582,10 +582,14 @@ void propagateSchematicNetNames(Schematic *schematic)
 
 } // namespace
 
-void repairRoomSchematicConnectivity(Schematic *schematic)
+void repairRoomSchematicConnectivity(Schematic *schematic, bool propagateSourceNetNames)
 {
     repairIsolatedRoomPortNodes(schematic);
-    propagateSchematicNetNames(schematic);
+    // Qucs-origin sheets already netlist with unlabeled _netN names. Inventing Vdc
+    // names (V1/V2) here changes the ROOM netlist versus the original .sch (Room #23).
+    if (propagateSourceNetNames) {
+        propagateSchematicNetNames(schematic);
+    }
 }
 
 IoResult loadRoomFileDirect(const QString &roomPath, Schematic *schematic)
@@ -637,7 +641,9 @@ IoResult loadRoomFileDirect(const QString &roomPath, Schematic *schematic)
                 result.message = QObject::tr("Failed to load ROOM schematic via Qucs export.");
                 return result;
             }
-            repairRoomSchematicConnectivity(schematic);
+            const std::string loadedFormat = sourceFormatFromContent(*content);
+            const bool qucsOrigin = loadedFormat == "qucs" || loadedFormat == "qucs_s";
+            repairRoomSchematicConnectivity(schematic, !qucsOrigin);
             schematic->setFileInfo(roomPath);
             schematic->setName(roomPath);
             schematic->setRoomCoordDivisor(1);
