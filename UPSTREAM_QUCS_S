@@ -2,4 +2,4 @@
 # Update this file when merging upstream/current into the ROOM fork.
 REPO=ra3xdh/qucs_s
 BRANCH=current
-SHA=8547af3d71a9071b7a09920b5375397ffda518db
+SHA=ac3dab3248e5491f0e78a3feccd672b0996769ef
