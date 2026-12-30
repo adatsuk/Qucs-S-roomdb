@@ -395,27 +395,34 @@ int LibComp::loadSymbol()
   int z, Result;
   QString FileString, Line;
 #ifdef QUCS_ENABLE_ROOM
-  // Prefer ROOM/commonLib (and PDK) symbol geometry when attached — pin centers must match
-  // schematic wires stored on ROOM/Xschem terminals, not legacy Qucs .lib artwork.
+  // A native .sch keeps the .lib symbol: its wires sit on those pin centres.
+  // A .room schematic keeps the ROOM symbol, whose pins match the Xschem wires.
   {
     QString roomSymbol;
     QString hint;
     if (containingSchematic) {
       hint = containingSchematic->getDocName();
     }
+    const bool roomView = !hint.isEmpty() && qucs_room::isRoomViewPath(hint);
     const QString libName = Props.size() > 0 ? Props.at(0)->Value : QString();
     const QString cellName = Props.size() > 1 ? Props.at(1)->Value : QString();
-    const bool hierCell = qucs_room::tryLoadRoomCellSymbol(libName, cellName, roomSymbol, hint);
-    if (hierCell) {
-      // Hierarchical ROOM cells (module_*/inverter): PortSym pin count/order from cell.symbol.room.
-      FileString = roomSymbol;
-      z = 0;
-    } else if (qucs_room::tryLoadRoomPrimitiveSymbol(cellName, roomSymbol)) {
-      // Xschem/ROOM wires attach to native PDK symbol pins (analogLib interop).
-      FileString = roomSymbol;
-      z = 0;
-    } else {
+    if (!roomView) {
       z = loadSection("Symbol", FileString);
+      if (z < 0 && qucs_room::tryLoadRoomCellSymbol(libName, cellName, roomSymbol, hint)) {
+        FileString = roomSymbol;
+        z = 0;
+      }
+    } else {
+      const bool hierCell = qucs_room::tryLoadRoomCellSymbol(libName, cellName, roomSymbol, hint);
+      if (hierCell) {
+        FileString = roomSymbol;
+        z = 0;
+      } else if (qucs_room::tryLoadRoomPrimitiveSymbol(cellName, roomSymbol)) {
+        FileString = roomSymbol;
+        z = 0;
+      } else {
+        z = loadSection("Symbol", FileString);
+      }
     }
   }
 #else
