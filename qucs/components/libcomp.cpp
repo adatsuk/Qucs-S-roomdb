@@ -612,6 +612,26 @@ bool LibComp::createSubNetlist(QTextStream *stream, QStringList &FileList,
       delete d;
     }
   }
+
+  // Symbol-only ROOM cells (own project symbols) keep the subcircuit in spice_sym_def.
+  // There is no Qucs .lib for that library name; the ROOM symbol is the instance.
+  if ((type & 8) || (type & 16)) {
+    QString hint;
+    if (containingSchematic) {
+      hint = containingSchematic->getDocName();
+    }
+    QString includeLine;
+    QFile libFile;
+    const bool haveLib = Props.size() >= 1 && openQucsLibraryFile(Props.at(0)->Value, containingSchematic, libFile);
+    if (haveLib) {
+      libFile.close();
+    }
+    if (!haveLib && Props.size() >= 2
+        && qucs_room::tryRoomSymbolSpiceInclude(Props.at(0)->Value, Props.at(1)->Value, includeLine, hint)) {
+      (*stream) << includeLine << '\n';
+      return true;
+    }
+  }
 #endif
 
   if(type&1) {
@@ -741,14 +761,24 @@ QString LibComp::spice_netlist(spicecompat::SpiceDialect dialect /* = spicecompa
         && em.lookalike;
     const bool isRoomHierarchy = !isLookalikeEm && Props.size() >= 2
         && qucs_room::tryResolveRoomSchematic(Props.at(0)->Value, Props.at(1)->Value, roomSch, hint);
+    QString roomInclude;
+    QFile roomLibFile;
+    const bool haveQucsLib = Props.size() >= 1
+        && openQucsLibraryFile(Props.at(0)->Value, containingSchematic, roomLibFile);
+    if (haveQucsLib) {
+        roomLibFile.close();
+    }
+    const bool isRoomInclude = !isLookalikeEm && !isRoomHierarchy && !haveQucsLib && Props.size() >= 2
+        && qucs_room::tryRoomSymbolSpiceInclude(Props.at(0)->Value, Props.at(1)->Value, roomInclude, hint);
     // S2Spice .SUBCKT has ports 1..N plus a trailing reference node — tie it to gnd.
     appendLookalikeRefGnd = isLookalikeEm;
 #else
     const bool isRoomHierarchy = false;
+    const bool isRoomInclude = false;
 #endif
     // Traditional Qucs .lib subcircuits prepend an implicit gnd node. ROOM hierarchies
     // (module_0_foundations/inverter, …) expose Gnd as an explicit port.
-    if (!isRoomHierarchy && !appendLookalikeRefGnd && Props.size() >= 1) {
+    if (!isRoomHierarchy && !isRoomInclude && !appendLookalikeRefGnd && Props.size() >= 1) {
         QFile libFile;
         if (openQucsLibraryFile(Props.at(0)->Value, containingSchematic, libFile)) {
             prependImplicitGnd = true;
@@ -766,10 +796,11 @@ QString LibComp::spice_netlist(spicecompat::SpiceDialect dialect /* = spicecompa
     if (appendLookalikeRefGnd) {
         s += QStringLiteral(" 0");
     }
-    s += " " + createType();
+    // An included subcircuit keeps the Xschem cell name. Qucs .lib cells use Lib_cell.
+    s += " " + (isRoomInclude ? Props.at(1)->Value : createType());
 
     // output user defined parameters
-    if (!isRoomHierarchy && !appendLookalikeRefGnd) {
+    if (!isRoomHierarchy && !isRoomInclude && !appendLookalikeRefGnd) {
         const QString lib = Props.size() > 0 ? Props.at(0)->Value.trimmed() : QString();
         const QString comp = Props.size() > 1 ? Props.at(1)->Value.trimmed() : QString();
         for (int i = 2; i < Props.size(); i++) {

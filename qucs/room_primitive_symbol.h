@@ -22,6 +22,12 @@ bool tryResolveRoomView(const QString &libName, const QString &compName, const Q
 bool tryResolveRoomSymbol(const QString &libName, const QString &compName, QString &symbolRoomPath,
                           const QString &hintDocPath = QString());
 
+/*! spice_sym_def .include from a ROOM symbol that has no Qucs .lib.
+ *  \param includeLine netlist line, with the file resolved beside the symbol when it exists.
+ *  \return false when the symbol or its include is missing. */
+bool tryRoomSymbolSpiceInclude(const QString &libName, const QString &compName, QString &includeLine,
+                               const QString &hintDocPath = QString());
+
 bool tryResolveRoomEmModel(const QString &libName, const QString &compName, QString &emModelRoomPath,
                            const QString &hintDocPath = QString());
 

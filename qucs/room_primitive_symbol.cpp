@@ -349,6 +349,57 @@ bool tryLoadRoomPrimitiveSymbol(const QString &compName, QString &symbolSection)
     }
 }
 
+bool tryRoomSymbolSpiceInclude(const QString &libName, const QString &compName, QString &includeLine,
+                               const QString &hintDocPath)
+{
+    includeLine.clear();
+    QString symbolPath;
+    if (!tryResolveRoomSymbol(libName, compName, symbolPath, hintDocPath)) {
+        return false;
+    }
+    try {
+        const room::Database db = loadRoomDb(symbolPath);
+        const std::string cellStd = compName.trimmed().toStdString();
+        const room::Cell *cell = db.lib().findCell(cellStd);
+        if (!cell && !db.fileSummary().primaryCell.empty()) {
+            cell = db.lib().findCell(db.fileSummary().primaryCell);
+        }
+        if (!cell) {
+            return false;
+        }
+        const room::CellContent *content = cell->findContent(room::ViewType::Symbol);
+        if (!content) {
+            return false;
+        }
+        QString spiceDef;
+        for (const room::Property &prop : content->properties()) {
+            if (prop.name == "spice_sym_def") {
+                spiceDef = QString::fromStdString(prop.value).trimmed();
+                break;
+            }
+        }
+        if (spiceDef.isEmpty()) {
+            return false;
+        }
+        const QRegularExpression includeRe(
+            QStringLiteral(R"(\.include\s+\"?([^\s\"]+)\"?)"),
+            QRegularExpression::CaseInsensitiveOption);
+        const QRegularExpressionMatch match = includeRe.match(spiceDef);
+        if (!match.hasMatch()) {
+            return false;
+        }
+        QString file = match.captured(1);
+        const QFileInfo beside(QFileInfo(symbolPath).absoluteDir(), file);
+        if (beside.exists()) {
+            file = QDir::toNativeSeparators(beside.absoluteFilePath());
+        }
+        includeLine = QStringLiteral(".INCLUDE \"%1\"").arg(file);
+        return true;
+    } catch (...) {
+        return false;
+    }
+}
+
 bool roomCellSymbolIsLookalike(const QString &libName, const QString &cellName,
                                const QString &hintDocPath)
 {
